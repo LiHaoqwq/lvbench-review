@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>LVBench 标注检查</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <div id="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark">LV</span>
+        <div>
+          <h1>标注检查</h1>
+          <p class="brand-sub" id="brand-sub">按 start_time 逐段核对，一段对应一个开始时间</p>
+        </div>
+      </div>
+      <div class="stats" id="stats">
+        <div class="stat"><b id="stat-done">0</b><span>已处理片段</span></div>
+        <div class="stat"><b id="stat-pending">0</b><span>未处理片段</span></div>
+        <div class="stat"><b id="stat-modified">0</b><span>已修改片段</span></div>
+        <div class="stat"><b id="stat-deleted">0</b><span>已删除片段</span></div>
+        <div class="stat"><b id="stat-total">0</b><span>片段总计</span></div>
+      </div>
+      <div class="top-actions">
+        <button type="button" class="ghost" id="btn-help" title="快捷键">?</button>
+      </div>
+    </header>
+
+    <aside class="sidebar">
+      <div class="side-tools">
+        <input id="item-filter" type="search" placeholder="搜索视频 / 时间 / 描述" />
+        <div class="filter-row">
+          <button type="button" class="chip active" data-filter="pending">未处理</button>
+          <button type="button" class="chip" data-filter="all">全部</button>
+          <button type="button" class="chip" data-filter="modified">已修改</button>
+          <button type="button" class="chip" data-filter="deleted">已删除</button>
+        </div>
+      </div>
+      <div class="item-list" id="item-list"></div>
+    </aside>
+
+    <main class="main">
+      <section class="player-pane">
+        <div class="player-wrap">
+          <video id="player" playsinline></video>
+          <div class="player-empty" id="player-empty">选择一条标注开始检查</div>
+          <div class="player-missing" id="player-missing" hidden>找不到对应视频文件</div>
+        </div>
+        <div class="clip-bar-panel">
+          <div class="clip-meta">
+            <span id="clip-win-start">00:00</span>
+            <span class="interval-mark" id="interval-mark"></span>
+            <span id="clip-win-end">00:00</span>
+          </div>
+          <div class="clip-track" id="clip-track" title="拖动或点击：在 start-20s 到 end+20s 之间定位">
+            <div class="clip-evidence" id="clip-evidence"></div>
+            <div class="clip-mark start" id="clip-mark-start"></div>
+            <div class="clip-mark end" id="clip-mark-end"></div>
+            <div class="clip-head" id="clip-head"></div>
+          </div>
+          <div class="clip-ticks">
+            <span>start−20s</span>
+            <span>start_time</span>
+            <span>end_time</span>
+            <span>end+20s</span>
+          </div>
+        </div>
+        <div class="transport">
+          <div class="time-readout">
+            <span id="cur-time">00:00</span>
+            <span class="dim">/</span>
+            <span id="dur-time">00:00</span>
+          </div>
+          <div class="transport-btns">
+            <button type="button" id="btn-back5" title="-5 秒">−5s</button>
+            <button type="button" id="btn-back1" title="-1 秒">−1s</button>
+            <button type="button" class="primary" id="btn-play" title="从进度条当前位置继续播放">播放</button>
+            <button type="button" class="accent" id="btn-play-start" title="跳到 start_time 再播放">从 start_time 播放</button>
+            <button type="button" id="btn-fwd1" title="+1 秒">+1s</button>
+            <button type="button" id="btn-fwd5" title="+5 秒">+5s</button>
+            <label class="rate">
+              倍速
+              <select id="rate">
+                <option value="0.5">0.5x</option>
+                <option value="1" selected>1x</option>
+                <option value="1.25">1.25x</option>
+                <option value="1.5">1.5x</option>
+                <option value="2">2x</option>
+              </select>
+            </label>
+            <label class="check">
+              <input type="checkbox" id="loop-interval" checked />
+              播到 end+20s 暂停
+            </label>
+          </div>
+        </div>
+      </section>
+
+      <section class="info-pane">
+        <div class="item-head">
+          <div>
+            <div class="eyebrow" id="item-meta">—</div>
+            <h2 id="item-title">尚未加载</h2>
+          </div>
+          <span class="status-pill pending" id="status-pill">未处理</span>
+        </div>
+
+        <div class="qa-box">
+          <div class="field">
+            <label>问题</label>
+            <p id="question">—</p>
+          </div>
+          <div class="field">
+            <label>标准答案</label>
+            <p id="answer">—</p>
+          </div>
+        </div>
+
+        <div class="interval-card">
+          <div class="interval-head">
+            <label>当前证据区间</label>
+            <span id="interval-index">0 / 0</span>
+          </div>
+          <p class="description" id="description">—</p>
+          <div class="time-editor">
+            <div class="time-field">
+              <span>start_time</span>
+              <input id="edit-start" type="text" spellcheck="false" />
+              <button type="button" id="btn-set-start">用当前播放位置</button>
+            </div>
+            <div class="time-field">
+              <span>end_time</span>
+              <input id="edit-end" type="text" spellcheck="false" />
+              <button type="button" id="btn-set-end">用当前播放位置</button>
+            </div>
+          </div>
+          <div class="interval-actions">
+            <button type="button" class="ghost" id="btn-prev-iv">上一段</button>
+            <button type="button" class="ghost" id="btn-next-iv">下一段</button>
+            <button type="button" class="accent" id="btn-save-time">保存时间修改</button>
+            <button type="button" class="danger-ghost" id="btn-del-iv">删除该区间</button>
+          </div>
+        </div>
+
+        <div class="interval-list-wrap">
+          <label>全部区间</label>
+          <div id="interval-list" class="interval-list"></div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="actionbar">
+      <button type="button" id="btn-prev">上一段</button>
+      <button type="button" class="ok" id="btn-pass">通过本段</button>
+      <button type="button" class="danger" id="btn-delete">删除整条 JSON</button>
+      <button type="button" id="btn-restore" hidden>撤销删除</button>
+      <button type="button" id="btn-next">下一段</button>
+      <button type="button" class="ghost" id="btn-next-pending">跳到未处理片段</button>
+    </footer>
+  </div>
+
+  <div class="modal" id="modal" hidden>
+    <div class="modal-card">
+      <h3 id="modal-title">确认</h3>
+      <p id="modal-body"></p>
+      <div class="modal-actions">
+        <button type="button" id="modal-cancel">取消</button>
+        <button type="button" class="danger" id="modal-ok">确认</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="help-modal" hidden>
+    <div class="modal-card help">
+      <h3>快捷键</h3>
+      <ul>
+        <li><kbd>Space</kbd> 从当前位置播放 / 暂停</li>
+        <li><kbd>R</kbd> 从 start_time 重新播放</li>
+        <li><kbd>Enter</kbd> 通过本段并跳到下一段未处理</li>
+        <li><kbd>[</kbd> / <kbd>]</kbd> 上一段 / 下一段证据区间</li>
+        <li><kbd>←</kbd> / <kbd>→</kbd> 退 5 秒 / 进 5 秒</li>
+        <li><kbd>,</kbd> / <kbd>.</kbd> 退 1 秒 / 进 1 秒</li>
+        <li><kbd>S</kbd> 当前时间设为 start_time</li>
+        <li><kbd>E</kbd> 当前时间设为 end_time</li>
+        <li><kbd>Ctrl</kbd>+<kbd>S</kbd> 保存时间修改</li>
+        <li><kbd>Delete</kbd> 删除本条（需确认）</li>
+      </ul>
+      <p>每段证据同时有 <code>start_time</code> 和同值的 <code>video_start_time</code>。在 JSON 里 Ctrl+F「start_time」会命中约 3726 次，实际要核对的片段是 1863 段。</p>
+      <p>原始 <code>LVBench.json</code> 不会被改动。修改后的结果写在 <code>LVBench_reviewed.json</code>，进度在 <code>review_progress.json</code>，日志在 <code>logs/</code>。</p>
+      <div class="modal-actions">
+        <button type="button" id="help-close">关闭</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" hidden></div>
+  <script src="/static/app.js"></script>
+</body>
+</html>
